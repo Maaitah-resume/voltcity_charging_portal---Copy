@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>VoltCity – Admin Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+        }
+
+        .container {
+            width: 800px;
+            margin: 40px auto;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 6px;
+        }
+
+        h2, h3 {
+            text-align: center;
+        }
+
+        label {
+            display: block;
+            margin-top: 12px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 4px;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px;
+            width: 100%;
+            background-color: #28a745;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button.secondary {
+            background-color: #6a1b9a;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 15px;
+            background: #eef2f5;
+            border-radius: 4px;
+        }
+
+        ul {
+            margin-top: 10px;
+        }
+
+        hr {
+            margin: 30px 0;
+        }
+
+        .logout {
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="logout">
+        <a href="/logout">Logout</a>
+    </div>
+
+    <h2>Admin – Long Session Analysis</h2>
+
+    <!-- ============================= -->
+    <!-- Long Session Prediction Form -->
+    <!-- ============================= -->
+    <form method="POST">
+
+        {% for feature in long_features %}
+            <label>{{ feature }}</label>
+
+            {% if feature in categorical_options %}
+                <select name="{{ feature }}" required>
+                    <option value="" disabled selected>
+                        -- Select {{ feature }} --
+                    </option>
+                    {% for val, lab in categorical_options[feature] %}
+                        <option value="{{ val }}">{{ lab }}</option>
+                    {% endfor %}
+                </select>
+            {% else %}
+                <input
+                    type="number"
+                    step="any"
+                    name="{{ feature }}"
+                    required
+                >
+            {% endif %}
+        {% endfor %}
+
+        <button type="submit">
+            Predict Long Session
+        </button>
+    </form>
+
+    <hr>
+
+    <!-- ============================= -->
+    <!-- Fuzzy C-Means Clustering -->
+    <!-- ============================= -->
+    <form method="POST">
+        <label>Fuzzy C-Means Clustering</label>
+
+        <label>Number of clusters (k)</label>
+        <input
+            type="number"
+            name="cluster_k"
+            min="2"
+            max="8"
+            value="3"
+            required
+        >
+
+        <button type="submit" name="run_clusters" value="1">
+            Run Clustering
+        </button>
+    </form>
+
+    <!-- ============================= -->
+    <!-- Clustering Output -->
+    <!-- ============================= -->
+    {% if clusters %}
+        <div class="result">
+            <h3>Fuzzy C-Means Clusters (k={{ clusters.k }})</h3>
+            <p>
+                <strong>Fuzzy Partition Coefficient (FPC):</strong>
+                {{ clusters.fpc }}
+            </p>
+
+            <h4>Cluster Summaries</h4>
+            <ul>
+                {% for s in clusters.summaries %}
+                    <li>
+                        <strong>Cluster {{ s.cluster }}:</strong><br>
+                        Center: {{ s.center }}<br>
+                        Mean: {{ s.mean }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <!-- ============================= -->
+    <!-- Prediction Output -->
+    <!-- ============================= -->
+    {% if probability is not none %}
+        <div class="result">
+            <h3>Prediction Result</h3>
+
+            <p>
+                <strong>Probability of Long Session:</strong>
+                {{ probability }}
+            </p>
+
+            <h4>SHAP Explanation</h4>
+            <pre>{{ shap_explanation }}</pre>
+
+            <h4>LIME Explanation</h4>
+            <ul>
+                {% for item in lime_explanation %}
+                    <li>{{ item[0] }} → {{ item[1] }}</li>
+                {% endfor %}
+            </ul>
+
+            {% if anomaly_score is not none %}
+                <h4>Anomaly Detection</h4>
+
+                <p>
+                    <strong>Anomaly Score:</strong>
+                    {{ anomaly_score|round(4) }}
+                </p>
+
+                <p>
+                    <strong>Status:</strong>
+                    {% if anomaly_label == "Anomalous" %}
+                        <span style="color:red; font-weight:bold;">
+                            Anomalous
+                        </span>
+                    {% elif anomaly_label == "Normal" %}
+                        <span style="color:green; font-weight:bold;">
+                            Normal
+                        </span>
+                    {% else %}
+                        <span>Unknown</span>
+                    {% endif %}
+                </p>
+            {% endif %}
+
+            {% if mab_choice %}
+                <h4>MAB Recommendation</h4>
+
+                <p>
+                    <strong>Recommended strategy:</strong>
+                    {{ mab_choice }}
+                </p>
+
+                {% if mab_Q %}
+                    <h5>Q-values</h5>
+                    <ul>
+                        {% for k, v in mab_Q.items() %}
+                            <li>{{ k }}: {{ "%.2f"|format(v) }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <hr>
+
+    <!-- ============================= -->
+    <!-- Station-Level Anomaly Button -->
+    <!-- ============================= -->
+    <h3>Station-Level Anomaly Analysis</h3>
+
+    <form action="{{ url_for('admin_station_anomalies') }}" method="GET">
+        <button type="submit" class="secondary">
+            Go to Station Anomalies
+        </button>
+    </form>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Station Anomaly Analysis</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+        }
+
+        .container {
+            width: 1000px;
+            margin: 40px auto;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 6px;
+        }
+
+        h2, h3 {
+            text-align: center;
+        }
+
+        form {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        select {
+            padding: 8px;
+            min-width: 250px;
+        }
+
+        button {
+            padding: 10px 16px;
+            background: #6a1b9a;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: center;
+        }
+
+        th {
+            background: #eeeeee;
+        }
+
+        .yes {
+            color: red;
+            font-weight: bold;
+        }
+
+        .no {
+            color: green;
+            font-weight: bold;
+        }
+
+        .back {
+            text-align: right;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="back">
+        <a href="/admin">← Back to Admin</a>
+    </div>
+
+    <h2>Station Anomaly Analysis</h2>
+
+    <!-- ============================= -->
+    <!-- Station Selector -->
+    <!-- ============================= -->
+    <form method="POST">
+        <label><strong>Choose station:</strong></label>
+
+        <select name="station" required>
+            <option value="">-- Select Station --</option>
+            {% for s in stations %}
+                <option value="{{ s }}"
+                    {% if s == selected_station %}selected{% endif %}>
+                    {{ s }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Show Sessions</button>
+    </form>
+
+    <!-- ============================= -->
+    <!-- Results Table -->
+    <!-- ============================= -->
+    {% if selected_station %}
+        <h3>Showing sessions for: {{ selected_station }}</h3>
+
+        {% if anomalies %}
+            <table>
+                <tr>
+                    <th>Anomaly?</th>
+                    <th>Score</th>
+                    <th>Reason</th>
+                    <th>Cost (USD)</th>
+                    <th>Energy (kWh)</th>
+                </tr>
+
+                {% for row in anomalies %}
+                <tr>
+                    <td>
+                        {% if row.anomaly %}
+                            <span class="yes">YES</span>
+                        {% else %}
+                            <span class="no">NO</span>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ "%.4f"|format(row.score) }}</td>
+                    <td>{{ row.reason }}</td>
+                    <td>{{ "%.4f"|format(row["Charging Cost (USD)"]) }}</td>
+                    <td>{{ "%.4f"|format(row["Energy Consumed (kWh)"]) }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        {% else %}
+            <p style="text-align:center;">
+                No sessions found for this station.
+            </p>
+        {% endif %}
+    {% endif %}
+
+</div>
+
+</body>
+</html>

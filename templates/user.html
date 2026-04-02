@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Charging Prediction</title>
+</head>
+<body>
+
+<h2>User Charging Prediction</h2>
+<a href="/logout">Logout</a>
+
+<form method="POST">
+
+<label>Prediction Target</label>
+<select name="prediction_target" required>
+    <option value="both">Both (cost + time)</option>
+    <option value="cost">Charging Cost</option>
+    <option value="time">Charging Time</option>
+</select>
+
+<hr>
+
+<h3>Activity 3 (Fuzzy) – User Inputs</h3>
+
+<label>Urgency (0 to 10)</label>
+<input type="number" name="urgency" min="0" max="10" step="1" required value="{{ urgency if urgency is not none else '' }}">
+
+<label>Budget (USD) (0 to 100)</label>
+<input type="number" name="budget" min="0" max="100" step="1" required value="{{ budget if budget is not none else '' }}">
+
+<hr>
+
+<h3>Charging Session Inputs</h3>
+
+<label>Energy Consumed (kWh)</label>
+<input type="number" step="any" name="Energy Consumed (kWh)" required>
+
+
+<label>Charger Type</label>
+<select name="Charger Type" required>
+    {% for val, lab in categorical_options['Charger Type'] %}
+        <option value="{{ val }}">{{ lab }}</option>
+    {% endfor %}
+</select>
+
+<label>Time of Day</label>
+<select name="Time of Day" required>
+    {% for val, lab in categorical_options['Time of Day'] %}
+        <option value="{{ val }}">{{ lab }}</option>
+    {% endfor %}
+</select>
+
+<label>Day of Week</label>
+<select name="Day of Week" required>
+    {% for val, lab in categorical_options['Day of Week'] %}
+        <option value="{{ val }}">{{ lab }}</option>
+    {% endfor %}
+</select>
+
+<label>User Type</label>
+<select name="User Type" required>
+    {% for val, lab in categorical_options['User Type'] %}
+        <option value="{{ val }}">{{ lab }}</option>
+    {% endfor %}
+</select>
+
+<br><br>
+<button type="submit">Predict</button>
+
+</form>
+
+{% if cost_pred is not none or time_pred is not none %}
+<hr>
+<h3>Prediction Results</h3>
+
+{% if cost_pred is not none %}
+<h3>Predicted Cost: {{ cost_pred }}</h3>
+{% endif %}
+
+{% if time_pred is not none %}
+<h3>Predicted Time: {{ time_pred }}</h3>
+{% endif %}
+
+{% if comfort_score is not none %}
+<hr>
+<h3>Charging Comfort Score: {{ comfort_score }} / 100</h3>
+<h4>Recommended Strategy: {{ strategy_label }}</h4>
+{% endif %}
+
+{% if rl_action %}
+<hr>
+<h3>Reinforcement Learning Recommendation</h3>
+<p><strong>Detected Charging Context:</strong> {{ rl_state_desc }}</p>
+<p><strong>Recommended Action:</strong> {{ rl_action }}</p>
+{% endif %}
+
+{% if shap_exp %}
+<hr>
+<h4>{{ explanation_title }}</h4>
+<ul>
+    {% for e in shap_exp %}
+        <li>{{ e }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+<hr>
+<h4>LIME Explanation</h4>
+<ul>
+{% if lime_exp and lime_exp|length > 0 %}
+    {% for f, v in lime_exp %}
+        <li>{{ f }} : {{ v }}</li>
+    {% endfor %}
+{% else %}
+    <li>LIME explanation unavailable</li>
+{% endif %}
+</ul>
+
+{% endif %}
+
+</body>
+</html>
